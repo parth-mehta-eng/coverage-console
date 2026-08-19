@@ -1,0 +1,3 @@
+ALTER POLICY "tenant_isolation_select" ON "audit_log" TO public USING ("audit_log"."tenant_id"::text = current_setting('app.tenant_id', true));--> statement-breakpoint
+ALTER POLICY "tenant_isolation_insert" ON "audit_log" TO public WITH CHECK ("audit_log"."tenant_id"::text = current_setting('app.tenant_id', true));--> statement-breakpoint
+ALTER POLICY "tenant_isolation" ON "coverage_requests" TO public USING ("coverage_requests"."tenant_id"::text = current_setting('app.tenant_id', true));

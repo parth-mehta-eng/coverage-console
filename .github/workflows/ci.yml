@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: console
+          POSTGRES_PASSWORD: console
+          POSTGRES_DB: console
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U console"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://console:console@localhost:5432/console
+      APP_DATABASE_URL: postgresql://app_user:app_password@localhost:5432/console
+      AUTH_SECRET: ci-only-secret-not-used-for-anything-real
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      # GitHub's `services:` containers don't support docker-entrypoint-initdb.d volume mounts
+      # the way `docker compose up` does locally - db-init/01-app-role.sql runs explicitly here
+      # instead, against the same freshly-started container compose.yaml would have initialized
+      # automatically.
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends postgresql-client
+      - run: psql "$DATABASE_URL" -f db-init/01-app-role.sql
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run db:migrate
+      - run: npm run test
+      - run: npm run build
