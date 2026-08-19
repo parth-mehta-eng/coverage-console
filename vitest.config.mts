@@ -1,6 +1,16 @@
+import path from "node:path";
+
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // Vitest doesn't read tsconfig.json's "paths" the way Next.js's bundler does - production
+  // code under src/ (e.g. src/lib/rbac.ts) uses the "@/" alias, and a unit test importing it
+  // directly needs the same alias or resolution fails outside of Next.js's own build.
+  resolve: {
+    alias: {
+      "@": path.resolve(import.meta.dirname, "src"),
+    },
+  },
   test: {
     environment: "node",
     setupFiles: ["./tests/setup.ts"],
